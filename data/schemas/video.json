@@ -1,0 +1,77 @@
+{
+  "type": "video",
+  "mimeTypes": [
+    "video/mp4",
+    "video/webm",
+    "video/ogg",
+    "video/quicktime",
+    "video/x-msvideo",
+    "video/x-matroska",
+    "video/mpeg",
+    "video/3gpp",
+    "video/3gpp2"
+  ],
+  "allowCustomProperties": true,
+  "properties": {
+    "title": {
+      "type": "string",
+      "required": false
+    },
+    "description": {
+      "type": "string",
+      "required": false
+    },
+    "source": {
+      "type": "string",
+      "required": false
+    },
+    "author": {
+      "type": "string",
+      "required": false
+    },
+    "license": {
+      "type": "string",
+      "required": false
+    },
+    "duration": {
+      "type": "number",
+      "required": false
+    },
+    "width": {
+      "type": "number",
+      "required": false
+    },
+    "height": {
+      "type": "number",
+      "required": false
+    },
+    "frameRate": {
+      "type": "number",
+      "required": false
+    },
+    "codec": {
+      "type": "string",
+      "required": false
+    },
+    "language": {
+      "type": "string",
+      "required": false
+    },
+    "category": {
+      "type": "string",
+      "required": false
+    },
+    "tags": {
+      "type": "string",
+      "required": false
+    },
+    "hasAudio": {
+      "type": "boolean",
+      "required": false
+    },
+    "isReference": {
+      "type": "boolean",
+      "required": false
+    }
+  }
+}

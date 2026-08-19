@@ -1,22 +1,54 @@
-import type { ResearchResource } from '@/types/research'
-import type { ResourceProperty } from './properties'
-import { TxtResourceLoader } from './loaders/TxtResourceLoader'
+import type {
+  ResearchResource,
+} from '@/types/research'
+
+import type {
+  ResourceProperty,
+} from './properties'
+
+import {
+  TxtResourceLoader,
+} from './loaders/TxtResourceLoader'
+
+import {
+  GenericFileResourceLoader,
+} from './loaders/GenericFileResourceLoader'
+
+import {
+  resourceTypeRegistry,
+} from './ResourceTypeRegistry'
 
 export class ResourceBus {
   private readonly txtLoader =
     new TxtResourceLoader()
 
+  private readonly genericLoader =
+    new GenericFileResourceLoader()
+
   async load(
     file: File,
     nodeId: string,
-    properties: ResourceProperty[] = []
+    properties:
+      ResourceProperty[] = []
   ): Promise<ResearchResource> {
-    const mimeType =
-      file.type || 'application/octet-stream'
+    const definition =
+      resourceTypeRegistry.detect(
+        file
+      )
+
+    if (!definition) {
+      const mimeType =
+        file.type ||
+        'application/octet-stream'
+
+      throw new Error(
+        `Unsupported resource type: ${mimeType}`
+      )
+    }
 
     if (
-      mimeType === 'text/plain' ||
-      file.name.toLowerCase().endsWith('.txt')
+      definition.type ===
+      'txt'
     ) {
       return this.txtLoader.load(
         file,
@@ -25,8 +57,11 @@ export class ResourceBus {
       )
     }
 
-    throw new Error(
-      `Unsupported resource type: ${mimeType}`
+    return this.genericLoader.load(
+      file,
+      nodeId,
+      properties,
+      definition
     )
   }
 }
