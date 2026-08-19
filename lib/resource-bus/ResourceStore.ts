@@ -5,6 +5,10 @@ import type {
   ResearchResource,
 } from '@/types/research'
 
+import {
+  realtimeEventBus,
+} from '@/lib/realtime/RealtimeEventBus'
+
 export interface StoredResearchResource
   extends ResearchResource {
   type: string
@@ -52,6 +56,20 @@ export class ResourceStore {
         ),
         'utf-8'
       )
+
+      realtimeEventBus.emit({
+        entity:
+          'resource',
+
+        action:
+          'created',
+
+        nodeId:
+          resource.nodeId,
+
+        resourceId:
+          resource.id,
+      })
     } catch (error) {
       await fs.rm(
         this.storagePath(
@@ -189,6 +207,20 @@ export class ResourceStore {
       'utf-8'
     )
 
+    realtimeEventBus.emit({
+      entity:
+        'resource',
+
+      action:
+        'updated',
+
+      nodeId:
+        updated.nodeId,
+
+      resourceId:
+        updated.id,
+    })
+
     return updated
   }
 
@@ -261,6 +293,20 @@ export class ResourceStore {
         force: true,
       }
     )
+
+    realtimeEventBus.emit({
+      entity:
+        'resource',
+
+      action:
+        'deleted',
+
+      nodeId:
+        resource.nodeId,
+
+      resourceId:
+        resource.id,
+    })
 
     return true
   }

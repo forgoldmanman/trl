@@ -20,6 +20,10 @@ import { ResearchTree } from '@/components/research-tree/ResearchTree'
 import { Workspace } from '@/components/workspace/Workspace'
 
 import {
+  RealtimeSync,
+} from '@/components/realtime/RealtimeSync'
+
+import {
   useResearchStore,
 } from '@/store/researchStore'
 
@@ -48,6 +52,7 @@ export function AppShell() {
 
   return (
     <div className={dark ? 'dark' : ''}>
+      <RealtimeSync />
       <div
         className="
           min-h-screen

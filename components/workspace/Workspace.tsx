@@ -26,6 +26,10 @@ import {
 } from '@/store/researchStore'
 
 import {
+  REALTIME_EVENT,
+} from '@/components/realtime/RealtimeSync'
+
+import {
   ResourcePropertyEditor,
 } from '@/components/workspace/ResourcePropertyEditor'
 
@@ -315,6 +319,61 @@ export function Workspace() {
   useEffect(() => {
     void loadResources()
   }, [loadResources])
+
+
+  /*
+   * ---------------------------------------------------------
+   * REALTIME RESOURCE SYNC
+   * ---------------------------------------------------------
+   */
+
+  useEffect(() => {
+    const handleRealtime =
+      (
+        event: Event
+      ) => {
+        const customEvent =
+          event as CustomEvent<{
+            entity?: string
+            nodeId?: string
+          }>
+
+        const detail =
+          customEvent.detail
+
+        if (
+          detail?.entity !==
+          'resource'
+        ) {
+          return
+        }
+
+        if (
+          detail.nodeId &&
+          detail.nodeId !==
+            selectedNodeId
+        ) {
+          return
+        }
+
+        void loadResources()
+      }
+
+    window.addEventListener(
+      REALTIME_EVENT,
+      handleRealtime
+    )
+
+    return () => {
+      window.removeEventListener(
+        REALTIME_EVENT,
+        handleRealtime
+      )
+    }
+  }, [
+    loadResources,
+    selectedNodeId,
+  ])
 
   /*
    * ---------------------------------------------------------

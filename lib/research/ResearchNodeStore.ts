@@ -7,6 +7,10 @@ import type {
   ResearchNodeStatus,
 } from '@/types/research'
 
+import {
+  realtimeEventBus,
+} from '@/lib/realtime/RealtimeEventBus'
+
 export interface CreateResearchNodeInput {
   parentId: string | null
   title?: string
@@ -185,6 +189,17 @@ export class ResearchNodeStore {
       )
     }
 
+    realtimeEventBus.emit({
+      entity:
+        'node',
+
+      action:
+        'imported',
+
+      nodeId:
+        'root',
+    })
+
     return normalized
   }
 
@@ -253,6 +268,17 @@ export class ResearchNodeStore {
       node
     )
 
+    realtimeEventBus.emit({
+      entity:
+        'node',
+
+      action:
+        'created',
+
+      nodeId:
+        node.id,
+    })
+
     return node
   }
 
@@ -298,6 +324,17 @@ export class ResearchNodeStore {
     await this.write(
       updated
     )
+
+    realtimeEventBus.emit({
+      entity:
+        'node',
+
+      action:
+        'updated',
+
+      nodeId:
+        updated.id,
+    })
 
     return updated
   }
@@ -370,6 +407,16 @@ export class ResearchNodeStore {
           )
       )
     )
+
+    realtimeEventBus.emit({
+      entity:
+        'node',
+
+      action:
+        'deleted',
+
+      nodeId,
+    })
 
     return true
   }
