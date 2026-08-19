@@ -15,6 +15,11 @@ export interface ResearchResource {
 
   storageKey: string
 
+  properties: Record<
+    string,
+    string | number | boolean
+  >
+
   createdAt: string
 }
 

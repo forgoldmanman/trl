@@ -94,6 +94,8 @@ export function ResearchNodeEditor({
       storageKey:
         `local/${node.id}/${name}`,
 
+      properties: {},
+
       createdAt:
         createTimestamp(),
     })

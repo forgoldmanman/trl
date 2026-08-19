@@ -1,0 +1,28 @@
+{
+  "type": "txt",
+  "mimeTypes": [
+    "text/plain"
+  ],
+  "allowCustomProperties": true,
+  "properties": {
+    "encoding": {
+      "type": "enum",
+      "values": [
+        "utf-8"
+      ],
+      "required": true
+    },
+    "language": {
+      "type": "string",
+      "required": false
+    },
+    "source": {
+      "type": "string",
+      "required": false
+    },
+    "description": {
+      "type": "string",
+      "required": false
+    }
+  }
+}
