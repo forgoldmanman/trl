@@ -8,12 +8,10 @@ import {
 } from 'react'
 
 import {
-  BarChart3,
   Database,
   ExternalLink,
   FileText,
   Grid3X3,
-  Image as ImageIcon,
   List,
   Loader2,
   MoreHorizontal,
@@ -34,6 +32,14 @@ import {
 import {
   ResourceDetailsModal,
 } from '@/components/workspace/ResourceDetailsModal'
+
+import {
+  ResourceCardPreview,
+} from '@/components/workspace/ResourceCardPreview'
+
+import {
+  resourceTypeRegistry,
+} from '@/lib/resource-bus/ResourceTypeRegistry'
 
 import type {
   ResearchResource,
@@ -87,58 +93,6 @@ function formatSize(
     1024 /
     1024
   ).toFixed(1)} GB`
-}
-
-function getResourceType(
-  mimeType: string
-) {
-  if (
-    mimeType.startsWith(
-      'image/'
-    )
-  ) {
-    return 'chart'
-  }
-
-  if (
-    mimeType ===
-      'application/pdf' ||
-    mimeType.includes(
-      'document'
-    )
-  ) {
-    return 'report'
-  }
-
-  return 'data'
-}
-
-function ResourceIcon({
-  type,
-}: {
-  type: string
-}) {
-  if (type === 'chart') {
-    return (
-      <BarChart3
-        size={22}
-      />
-    )
-  }
-
-  if (type === 'report') {
-    return (
-      <FileText
-        size={22}
-      />
-    )
-  }
-
-  return (
-    <Database
-      size={22}
-    />
-  )
 }
 
 function createDefaultPropertyValues(
@@ -417,15 +371,14 @@ export function Workspace() {
       setError(null)
 
       try {
-        if (
-          !file.name
-            .toLowerCase()
-            .endsWith(
-              '.txt'
-            )
-        ) {
+        const definition =
+          resourceTypeRegistry.detect(
+            file
+          )
+
+        if (!definition) {
           throw new Error(
-            'Only .txt files are currently supported'
+            `Unsupported resource type: ${file.type || file.name}`
           )
         }
 
@@ -435,7 +388,9 @@ export function Workspace() {
 
         const response =
           await fetch(
-            '/api/resources/schema?type=txt',
+            `/api/resources/schema?type=${encodeURIComponent(
+              definition.type
+            )}`,
             {
               cache:
                 'no-store',
@@ -452,7 +407,7 @@ export function Workspace() {
         if (!response.ok) {
           throw new Error(
             result?.error ||
-              `Failed to load TXT schema: HTTP ${response.status}`
+              `Failed to load resource schema: HTTP ${response.status}`
           )
         }
 
@@ -930,7 +885,7 @@ export function Workspace() {
                 fileInputRef
               }
               type="file"
-              accept=".txt,text/plain"
+              accept=".txt,text/plain,image/*,video/*,audio/*"
               className="hidden"
               disabled={
                 uploading ||
@@ -1133,11 +1088,6 @@ export function Workspace() {
 
             {resources.map(
               (resource) => {
-                const type =
-                  getResourceType(
-                    resource.mimeType
-                  )
-
                 return (
                   <div
                     key={
@@ -1177,38 +1127,11 @@ export function Workspace() {
                       relative
                     ">
 
-                      {type ===
-                      'chart' ? (
-
-                        <div className="
-                          flex
-                          flex-col
-                          items-center
-                          gap-2
-                        ">
-                          <ImageIcon
-                            size={34}
-                            strokeWidth={
-                              1.2
-                            }
-                          />
-
-                          <span className="
-                            text-xs
-                          ">
-                            IMAGE
-                          </span>
-                        </div>
-
-                      ) : (
-
-                        <ResourceIcon
-                          type={
-                            type
-                          }
-                        />
-
-                      )}
+                      <ResourceCardPreview
+                        resource={
+                          resource
+                        }
+                      />
 
                       <a
                         href={

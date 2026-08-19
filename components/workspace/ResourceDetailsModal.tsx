@@ -1,7 +1,6 @@
 'use client'
 
 import {
-  useEffect,
   useState,
 } from 'react'
 
@@ -17,6 +16,10 @@ import {
 import {
   ResourcePropertyEditor,
 } from './ResourcePropertyEditor'
+
+import {
+  ResourceContentViewer,
+} from './ResourceContentViewer'
 
 import {
   CustomPropertyEditor,
@@ -200,107 +203,6 @@ export function ResourceDetailsModal({
   ] = useState<
     CustomPropertyEntry[]
   >([])
-
-  const [
-    content,
-    setContent,
-  ] = useState('')
-
-  const [
-    contentLoading,
-    setContentLoading,
-  ] = useState(false)
-
-  const [
-    contentLoaded,
-    setContentLoaded,
-  ] = useState(false)
-
-  /*
-   * ---------------------------------------------------------
-   * INLINE CONTENT
-   * ---------------------------------------------------------
-   */
-
-  useEffect(() => {
-    if (
-      tab !== 'content' ||
-      contentLoaded
-    ) {
-      return
-    }
-
-    let cancelled =
-      false
-
-    const loadContent =
-      async () => {
-        setContentLoading(
-          true
-        )
-
-        setError(null)
-
-        try {
-          const response =
-            await fetch(
-              `/api/resources/${encodeURIComponent(
-                resource.id
-              )}/content`,
-              {
-                cache:
-                  'no-store',
-              }
-            )
-
-          if (
-            !response.ok
-          ) {
-            throw new Error(
-              `Failed to load content: HTTP ${response.status}`
-            )
-          }
-
-          const text =
-            await response.text()
-
-          if (!cancelled) {
-            setContent(
-              text
-            )
-
-            setContentLoaded(
-              true
-            )
-          }
-        } catch (error) {
-          if (!cancelled) {
-            setError(
-              error instanceof
-                Error
-                ? error.message
-                : 'Failed to load content'
-            )
-          }
-        } finally {
-          if (!cancelled) {
-            setContentLoading(
-              false
-            )
-          }
-        }
-      }
-
-    void loadContent()
-
-    return () => {
-      cancelled = true
-    }
-  }, [
-    tab,
-    contentLoaded,
-    resource.id,
-  ])
 
   /*
    * ---------------------------------------------------------
@@ -887,47 +789,11 @@ export function ResourceDetailsModal({
 
           {tab ===
           'content' && (
-            <div className="
-              min-h-[400px]
-            ">
-
-              {contentLoading ? (
-                <div className="
-                  flex
-                  min-h-[400px]
-                  items-center
-                  justify-center
-                ">
-                  <Loader2
-                    size={28}
-                    className="
-                      animate-spin
-                      text-slate-400
-                    "
-                  />
-                </div>
-              ) : (
-                <pre className="
-                  min-h-[400px]
-                  overflow-x-auto
-                  whitespace-pre-wrap
-                  break-words
-                  rounded-xl
-                  border
-                  border-slate-200
-                  dark:border-white/10
-                  bg-slate-50
-                  dark:bg-black/20
-                  p-4
-                  font-mono
-                  text-sm
-                  leading-6
-                ">
-                  {content}
-                </pre>
-              )}
-
-            </div>
+            <ResourceContentViewer
+              resource={
+                resource
+              }
+            />
           )}
 
           {tab ===
