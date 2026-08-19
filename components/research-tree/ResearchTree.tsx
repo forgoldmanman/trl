@@ -274,20 +274,51 @@ export function ResearchTree({
    * ---------------------------------------------------------
    */
 
-  const handleCreateNode = (parentId: string) => {
-    const id = createNode(parentId)
+  const handleCreateNode =
+    async (
+      parentId: string
+    ) => {
+      try {
+        const id =
+          await createNode(
+            parentId
+          )
 
-    setExpanded((current) => {
-      const next = new Set(current)
+        setExpanded(
+          (current) => {
+            const next =
+              new Set(
+                current
+              )
 
-      next.add(parentId)
+            next.add(
+              parentId
+            )
 
-      return next
-    })
+            return next
+          }
+        )
 
-    selectNode(id)
-    setOpenMenuId(null)
-  }
+        selectNode(
+          id
+        )
+
+        setOpenMenuId(
+          null
+        )
+      } catch (error) {
+        console.error(
+          'Failed to create research node:',
+          error
+        )
+
+        window.alert(
+          error instanceof Error
+            ? error.message
+            : 'Failed to create research node'
+        )
+      }
+    }
 
   /*
    * ---------------------------------------------------------
@@ -308,9 +339,26 @@ export function ResearchTree({
       return
     }
 
-    updateNode(node.id, {
-      title: nextTitle.trim(),
-    })
+    void updateNode(
+      node.id,
+      {
+        title:
+          nextTitle.trim(),
+      }
+    ).catch(
+      (error) => {
+        console.error(
+          'Failed to update research node:',
+          error
+        )
+
+        window.alert(
+          error instanceof Error
+            ? error.message
+            : 'Failed to update research node'
+        )
+      }
+    )
 
     selectNode(node.id)
     setOpenMenuId(null)
@@ -335,7 +383,23 @@ export function ResearchTree({
       return
     }
 
-    deleteNode(node.id)
+    void deleteNode(
+      node.id
+    ).catch(
+      (error) => {
+        console.error(
+          'Failed to delete research node:',
+          error
+        )
+
+        window.alert(
+          error instanceof Error
+            ? error.message
+            : 'Failed to delete research node'
+        )
+      }
+    )
+
     setOpenMenuId(null)
   }
 

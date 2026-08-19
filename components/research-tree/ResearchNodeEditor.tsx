@@ -68,7 +68,10 @@ export function ResearchNodeEditor({
       return
     }
 
-    addTag(node.id, value)
+    void addTag(
+      node.id,
+      value
+    )
     setNewTag('')
   }
 
@@ -115,7 +118,7 @@ export function ResearchNodeEditor({
         <input
           value={node.title}
           onChange={(event) =>
-            updateNode(node.id, {
+            void updateNode(node.id, {
               title:
                 event.target.value,
             })
@@ -139,7 +142,7 @@ export function ResearchNodeEditor({
         <select
           value={node.status}
           onChange={(event) =>
-            updateNode(node.id, {
+            void updateNode(node.id, {
               status:
                 event.target.value as
                   typeof node.status,
@@ -183,7 +186,7 @@ export function ResearchNodeEditor({
         <textarea
           value={node.objective}
           onChange={(event) =>
-            updateNode(node.id, {
+            void updateNode(node.id, {
               objective:
                 event.target.value,
             })
@@ -209,7 +212,7 @@ export function ResearchNodeEditor({
         <textarea
           value={node.hypothesis}
           onChange={(event) =>
-            updateNode(node.id, {
+            void updateNode(node.id, {
               hypothesis:
                 event.target.value,
             })
@@ -249,7 +252,7 @@ export function ResearchNodeEditor({
               <button
                 type="button"
                 onClick={() =>
-                  removeTag(
+                  void removeTag(
                     node.id,
                     tag
                   )

@@ -1,6 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import {
+  useEffect,
+  useState,
+} from 'react'
 import {
   Menu,
   Search,
@@ -16,10 +19,24 @@ import {
 import { ResearchTree } from '@/components/research-tree/ResearchTree'
 import { Workspace } from '@/components/workspace/Workspace'
 
+import {
+  useResearchStore,
+} from '@/store/researchStore'
+
 export function AppShell() {
+  const loadNodes =
+    useResearchStore(
+      (state) =>
+        state.loadNodes
+    )
+
   const [sidebarOpen, setSidebarOpen] = useState(true)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dark, setDark] = useState(true)
+
+  useEffect(() => {
+    void loadNodes()
+  }, [loadNodes])
 
   const openMobileTree = () => {
     setMobileOpen(true)

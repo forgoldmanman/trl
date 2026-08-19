@@ -46,3 +46,7 @@ data/resources/*
 
 data/storage/*
 !data/storage/.gitkeep
+
+# Research Tree runtime data
+data/nodes/*
+!data/nodes/.gitkeep
