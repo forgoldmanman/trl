@@ -31,11 +31,16 @@ import {
   logout,
 } from '@/app/actions/auth-actions'
 
+import {
+  UserManagementModal,
+} from '@/components/settings/UserManagementModal'
+
 interface AppShellProps {
   user: {
     name: string | null
     email: string | null
     image: string | null
+    role: string | null
   }
 }
 
@@ -52,6 +57,11 @@ export function AppShell({
   const [mobileOpen, setMobileOpen] = useState(false)
   const [dark, setDark] = useState(true)
 
+  const [
+    usersOpen,
+    setUsersOpen,
+  ] = useState(false)
+
   useEffect(() => {
     void loadNodes()
   }, [loadNodes])
@@ -67,6 +77,19 @@ export function AppShell({
   return (
     <div className={dark ? 'dark' : ''}>
       <RealtimeSync />
+
+      {usersOpen && (
+        <UserManagementModal
+          currentUserEmail={
+            user.email
+          }
+          onClose={() =>
+            setUsersOpen(
+              false
+            )
+          }
+        />
+      )}
       <div
         className="
           min-h-screen
@@ -327,20 +350,30 @@ export function AppShell({
               {dark ? <Sun size={19} /> : <Moon size={19} />}
             </button>
 
-            <button
-              type="button"
-              className="
-                hidden
-                sm:block
-                p-2.5
-                rounded-lg
-                hover:bg-slate-100
-                dark:hover:bg-white/10
-              "
-              title="Налаштування"
-            >
-              <Settings size={19} />
-            </button>
+            {user.role ===
+              'owner' && (
+              <button
+                type="button"
+                onClick={() =>
+                  setUsersOpen(
+                    true
+                  )
+                }
+                className="
+                  hidden
+                  sm:block
+                  p-2.5
+                  rounded-lg
+                  hover:bg-slate-100
+                  dark:hover:bg-white/10
+                "
+                title="Користувачі TRL"
+              >
+                <Settings
+                  size={19}
+                />
+              </button>
+            )}
 
             <button
               type="button"

@@ -36,6 +36,10 @@ export default async function Home() {
         image:
           session.user.image ??
           null,
+
+        role:
+          session.user.trlRole ??
+          null,
       }}
     />
   )
