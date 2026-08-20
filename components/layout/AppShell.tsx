@@ -27,7 +27,21 @@ import {
   useResearchStore,
 } from '@/store/researchStore'
 
-export function AppShell() {
+import {
+  logout,
+} from '@/app/actions/auth-actions'
+
+interface AppShellProps {
+  user: {
+    name: string | null
+    email: string | null
+    image: string | null
+  }
+}
+
+export function AppShell({
+  user,
+}: AppShellProps) {
   const loadNodes =
     useResearchStore(
       (state) =>
@@ -195,6 +209,108 @@ export function AppShell() {
           {/* Controls */}
 
           <div className="flex items-center gap-1 shrink-0">
+
+            {/* Authenticated user */}
+
+            <div className="
+              hidden
+              md:flex
+              items-center
+              gap-2
+              mr-2
+              min-w-0
+            ">
+              {user.image ? (
+                <img
+                  src={
+                    user.image
+                  }
+                  alt={
+                    user.name ||
+                    user.email ||
+                    'User'
+                  }
+                  className="
+                    w-8
+                    h-8
+                    rounded-full
+                    object-cover
+                    border
+                    border-white/10
+                  "
+                />
+              ) : (
+                <div className="
+                  w-8
+                  h-8
+                  rounded-full
+                  bg-indigo-500/20
+                  text-indigo-400
+                  flex
+                  items-center
+                  justify-center
+                  text-xs
+                  font-semibold
+                ">
+                  {(
+                    user.name ||
+                    user.email ||
+                    'U'
+                  )
+                    .slice(0, 1)
+                    .toUpperCase()}
+                </div>
+              )}
+
+              <div className="
+                hidden
+                xl:block
+                min-w-0
+                max-w-[180px]
+              ">
+                <div className="
+                  truncate
+                  text-xs
+                  font-medium
+                ">
+                  {user.name ||
+                    'Google user'}
+                </div>
+
+                <div className="
+                  truncate
+                  text-[10px]
+                  text-slate-400
+                ">
+                  {user.email}
+                </div>
+              </div>
+            </div>
+
+            <form
+              action={
+                logout
+              }
+            >
+              <button
+                type="submit"
+                className="
+                  hidden
+                  sm:block
+                  px-3
+                  py-2
+                  rounded-lg
+                  text-xs
+                  text-slate-500
+                  hover:bg-slate-100
+                  dark:hover:bg-white/10
+                  dark:text-slate-400
+                "
+                title="Sign out"
+              >
+                Sign out
+              </button>
+            </form>
             <button
               type="button"
               onClick={() => setDark((value) => !value)}
