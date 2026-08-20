@@ -2,6 +2,18 @@ import {
   NextResponse,
 } from 'next/server'
 
+import {
+  auth,
+} from '@/auth'
+
+import {
+  checkRateLimit,
+} from '@/lib/security/rateLimiter'
+
+import {
+  securityAudit,
+} from '@/lib/security/securityAudit'
+
 import type {
   ResourceProperty,
 } from '@/lib/resource-bus/properties'
@@ -57,10 +69,123 @@ export async function GET(
   }
 }
 
+const MAX_UPLOAD_BYTES =
+  50 * 1024 * 1024
+
+const MAX_MULTIPART_BYTES =
+  MAX_UPLOAD_BYTES +
+  1024 * 1024
+
 export async function POST(
   request: Request
 ) {
   try {
+    const session =
+      await auth()
+
+    const userId =
+      session?.user
+        ?.trlUserId
+
+    if (!userId) {
+      return NextResponse.json(
+        {
+          error:
+            'Unauthorized',
+        },
+        {
+          status: 401,
+        }
+      )
+    }
+
+    const rateLimit =
+      checkRateLimit({
+        key:
+          `upload:${userId}`,
+
+        limit: 10,
+
+        windowMs:
+          60_000,
+      })
+
+    if (
+      !rateLimit.allowed
+    ) {
+      await securityAudit({
+        type:
+          'RATE_LIMIT',
+
+        userId,
+
+        resource:
+          'resource-upload',
+
+        reason:
+          'UPLOAD_RATE_LIMIT',
+      })
+
+      return NextResponse.json(
+        {
+          error:
+            'Too many requests',
+        },
+        {
+          status: 429,
+
+          headers: {
+            'Retry-After':
+              String(
+                rateLimit
+                  .retryAfterSeconds
+              ),
+          },
+        }
+      )
+    }
+
+    const contentLength =
+      Number(
+        request.headers.get(
+          'content-length'
+        ) ?? '0'
+      )
+
+    if (
+      Number.isFinite(
+        contentLength
+      ) &&
+      contentLength >
+        MAX_MULTIPART_BYTES
+    ) {
+      await securityAudit({
+        type:
+          'UPLOAD_REJECTED',
+
+        userId,
+
+        resource:
+          'resource-upload',
+
+        reason:
+          'CONTENT_LENGTH_LIMIT',
+
+        metadata: {
+          contentLength,
+        },
+      })
+
+      return NextResponse.json(
+        {
+          error:
+            'Upload is too large',
+        },
+        {
+          status: 413,
+        }
+      )
+    }
     const formData =
       await request.formData()
 
@@ -74,6 +199,40 @@ export async function POST(
       formData.get(
         'properties'
       )
+
+    if (
+      file instanceof File &&
+      file.size >
+        MAX_UPLOAD_BYTES
+    ) {
+      await securityAudit({
+        type:
+          'UPLOAD_REJECTED',
+
+        userId,
+
+        resource:
+          'resource-upload',
+
+        reason:
+          'FILE_SIZE_LIMIT',
+
+        metadata: {
+          fileSize:
+            file.size,
+        },
+      })
+
+      return NextResponse.json(
+        {
+          error:
+            'Upload is too large',
+        },
+        {
+          status: 413,
+        }
+      )
+    }
 
     if (!(file instanceof File)) {
       return NextResponse.json(

@@ -1,6 +1,19 @@
 import {
+  auth,
+} from '@/auth'
+
+import {
   realtimeEventBus,
 } from '@/lib/realtime/RealtimeEventBus'
+
+import {
+  acquireSseConnection,
+  releaseSseConnection,
+} from '@/lib/security/sseConnectionGuard'
+
+import {
+  securityAudit,
+} from '@/lib/security/securityAudit'
 
 export const runtime =
   'nodejs'
@@ -11,6 +24,54 @@ export const dynamic =
 export async function GET(
   request: Request
 ) {
+  const session =
+    await auth()
+
+  const userId =
+    session?.user
+      ?.trlUserId
+
+  if (!userId) {
+    return Response.json(
+      {
+        error:
+          'Unauthorized',
+      },
+      {
+        status: 401,
+      }
+    )
+  }
+
+  if (
+    !acquireSseConnection(
+      userId
+    )
+  ) {
+    await securityAudit({
+      type:
+        'SSE_REJECTED',
+
+      userId,
+
+      resource:
+        'realtime-events',
+
+      reason:
+        'CONNECTION_LIMIT',
+    })
+
+    return Response.json(
+      {
+        error:
+          'Too many realtime connections',
+      },
+      {
+        status: 429,
+      }
+    )
+  }
+
   const encoder =
     new TextEncoder()
 
@@ -23,6 +84,22 @@ export async function GET(
       typeof setInterval
     > | null =
       null
+
+  let released =
+    false
+
+  const release = () => {
+    if (released) {
+      return
+    }
+
+    released =
+      true
+
+    releaseSseConnection(
+      userId
+    )
+  }
 
   const stream =
     new ReadableStream<
@@ -39,14 +116,14 @@ export async function GET(
           )
         }
 
-        /*
-         * Initial event confirms
-         * that SSE is alive.
-         */
         send(
           `data: ${JSON.stringify({
-            entity: 'system',
-            action: 'connected',
+            entity:
+              'system',
+
+            action:
+              'connected',
+
             timestamp:
               new Date()
                 .toISOString(),
@@ -54,27 +131,21 @@ export async function GET(
         )
 
         unsubscribe =
-          realtimeEventBus.subscribe(
-            (event) => {
-              try {
-                send(
-                  `data: ${JSON.stringify(
-                    event
-                  )}\n\n`
-                )
-              } catch {
-                /*
-                 * Client probably
-                 * disconnected.
-                 */
+          realtimeEventBus
+            .subscribe(
+              (event) => {
+                try {
+                  send(
+                    `data: ${JSON.stringify(
+                      event
+                    )}\n\n`
+                  )
+                } catch {
+                  // disconnected
+                }
               }
-            }
-          )
+            )
 
-        /*
-         * Keep proxies and mobile
-         * connections alive.
-         */
         heartbeat =
           setInterval(
             () => {
@@ -105,6 +176,8 @@ export async function GET(
           unsubscribe =
             null
 
+          release()
+
           try {
             controller.close()
           } catch {
@@ -119,13 +192,14 @@ export async function GET(
           return
         }
 
-        request.signal.addEventListener(
-          'abort',
-          close,
-          {
-            once: true,
-          }
-        )
+        request.signal
+          .addEventListener(
+            'abort',
+            close,
+            {
+              once: true,
+            }
+          )
       },
 
       cancel() {
@@ -143,6 +217,8 @@ export async function GET(
         unsubscribe?.()
         unsubscribe =
           null
+
+        release()
       },
     })
 

@@ -5,6 +5,10 @@ import {
   trlUserStore,
 } from '@/lib/auth/TrlUserStore'
 
+import {
+  securityAudit,
+} from '@/lib/security/securityAudit'
+
 export const {
   handlers,
   auth,
@@ -61,9 +65,13 @@ export const {
           .toLowerCase()
 
       if (!email) {
-        console.warn(
-          'TRL login denied: Google account has no email'
-        )
+        await securityAudit({
+          type:
+            'AUTH_DENIED',
+
+          reason:
+            'NO_EMAIL',
+        })
 
         return false
       }
@@ -75,9 +83,16 @@ export const {
           )
 
       if (!trlUser) {
-        console.warn(
-          `TRL login denied: user is not registered: ${email}`
-        )
+        await securityAudit({
+          type:
+            'AUTH_DENIED',
+
+          identity:
+            email,
+
+          reason:
+            'NOT_REGISTERED',
+        })
 
         return false
       }

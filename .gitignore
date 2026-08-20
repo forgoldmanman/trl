@@ -54,3 +54,7 @@ data/nodes/*
 # TRL User Registry runtime data
 data/users/*
 !data/users/.gitkeep
+
+# TRL Security runtime data
+data/security/*
+!data/security/.gitkeep
