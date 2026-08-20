@@ -97,6 +97,20 @@ export class TrlUserStore {
     return users.length
   }
 
+  async countActiveOwners():
+    Promise<number> {
+    const users =
+      await this.list()
+
+    return users.filter(
+      (user) =>
+        user.role ===
+          'owner' &&
+        user.status ===
+          'active'
+    ).length
+  }
+
   async get(
     id: string
   ): Promise<TrlUser | null> {
