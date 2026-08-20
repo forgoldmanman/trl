@@ -32,8 +32,17 @@ export default auth(
     if (
       pathname === '/login'
     ) {
-      if (
+      const isActiveTrlUser =
+        Boolean(
+          request.auth?.user
+            ?.trlUserId
+        ) &&
         request.auth?.user
+          ?.trlStatus ===
+          'active'
+
+      if (
+        isActiveTrlUser
       ) {
         return NextResponse.redirect(
           new URL(
@@ -43,6 +52,16 @@ export default auth(
         )
       }
 
+      /*
+       * Important:
+       *
+       * A stale Google session may
+       * exist without TRL claims.
+       *
+       * Allow /login so the user can
+       * authenticate again and receive
+       * fresh TRL claims.
+       */
       return NextResponse.next()
     }
 
@@ -50,7 +69,10 @@ export default auth(
      * Everything else is protected.
      */
     if (
-      !request.auth?.user
+      !request.auth?.user ||
+      !request.auth.user.trlUserId ||
+      request.auth.user.trlStatus !==
+        'active'
     ) {
       /*
        * APIs should return 401,

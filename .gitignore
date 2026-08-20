@@ -50,3 +50,7 @@ data/storage/*
 # Research Tree runtime data
 data/nodes/*
 !data/nodes/.gitkeep
+
+# TRL User Registry runtime data
+data/users/*
+!data/users/.gitkeep

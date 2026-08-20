@@ -1,6 +1,10 @@
 import NextAuth from 'next-auth'
 import Google from 'next-auth/providers/google'
 
+import {
+  trlUserStore,
+} from '@/lib/auth/TrlUserStore'
+
 export const {
   handlers,
   auth,
@@ -18,10 +22,195 @@ export const {
   ],
 
   session: {
-    strategy: 'jwt',
+    strategy:
+      'jwt',
   },
 
   pages: {
-    signIn: '/login',
+    signIn:
+      '/login',
+  },
+
+  callbacks: {
+    /*
+     * -------------------------------------------------------
+     * TRL AUTHORIZATION
+     * -------------------------------------------------------
+     *
+     * Google answers:
+     *   "Who is this user?"
+     *
+     * TRL User Registry answers:
+     *   "May this user enter TRL?"
+     */
+    async signIn({
+      user,
+      account,
+      profile,
+    }) {
+      if (
+        account?.provider !==
+        'google'
+      ) {
+        return false
+      }
+
+      const email =
+        user.email
+          ?.trim()
+          .toLowerCase()
+
+      if (!email) {
+        console.warn(
+          'TRL login denied: Google account has no email'
+        )
+
+        return false
+      }
+
+      const trlUser =
+        await trlUserStore
+          .findByEmail(
+            email
+          )
+
+      if (!trlUser) {
+        console.warn(
+          `TRL login denied: user is not registered: ${email}`
+        )
+
+        return false
+      }
+
+      if (
+        trlUser.status !==
+        'active'
+      ) {
+        console.warn(
+          `TRL login denied: user is disabled: ${email}`
+        )
+
+        return false
+      }
+
+      /*
+       * Attach TRL identity to
+       * Auth.js user object.
+       *
+       * jwt() receives this object
+       * during initial sign-in.
+       */
+      user.trlUserId =
+        trlUser.id
+
+      user.trlRole =
+        trlUser.role
+
+      user.trlStatus =
+        trlUser.status
+
+      user.provider =
+        'google'
+
+      user.providerUserId =
+        typeof profile?.sub ===
+          'string'
+          ? profile.sub
+          : trlUser.providerUserId
+
+      return true
+    },
+
+    /*
+     * -------------------------------------------------------
+     * JWT
+     * -------------------------------------------------------
+     */
+
+    async jwt({
+      token,
+      user,
+      account,
+      profile,
+    }) {
+      if (
+        account?.provider ===
+        'google'
+      ) {
+        token.provider =
+          'google'
+
+        if (
+          typeof profile?.sub ===
+          'string'
+        ) {
+          token.providerUserId =
+            profile.sub
+        }
+      }
+
+      /*
+       * Only present during
+       * initial sign-in.
+       */
+      if (
+        user?.trlUserId
+      ) {
+        token.trlUserId =
+          user.trlUserId
+
+        token.trlRole =
+          user.trlRole
+
+        token.trlStatus =
+          user.trlStatus
+
+        token.provider =
+          user.provider ??
+          token.provider
+
+        token.providerUserId =
+          user.providerUserId ??
+          token.providerUserId
+      }
+
+      return token
+    },
+
+    /*
+     * -------------------------------------------------------
+     * SESSION
+     * -------------------------------------------------------
+     */
+
+    async session({
+      session,
+      token,
+    }) {
+      if (
+        session.user
+      ) {
+        session.user.id =
+          token.sub ?? ''
+
+        session.user.provider =
+          token.provider
+
+        session.user.providerUserId =
+          token.providerUserId ??
+          null
+
+        session.user.trlUserId =
+          token.trlUserId
+
+        session.user.trlRole =
+          token.trlRole
+
+        session.user.trlStatus =
+          token.trlStatus
+      }
+
+      return session
+    },
   },
 })
