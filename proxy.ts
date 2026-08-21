@@ -66,6 +66,21 @@ export default auth(
     }
 
     /*
+     * Generic authorization denial page.
+     *
+     * It intentionally does not expose
+     * whether a TRL account exists,
+     * is disabled, or has another
+     * authorization problem.
+     */
+    if (
+      pathname ===
+      '/access-denied'
+    ) {
+      return NextResponse.next()
+    }
+
+    /*
      * Everything else is protected.
      */
     if (

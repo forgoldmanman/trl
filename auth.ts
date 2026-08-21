@@ -9,6 +9,12 @@ import {
   securityAudit,
 } from '@/lib/security/securityAudit'
 
+import {
+  checkAuthAbuse,
+  recordAuthFailure,
+  recordAuthSuccess,
+} from '@/lib/security/authAbuseGuard'
+
 export const {
   handlers,
   auth,
@@ -73,7 +79,18 @@ export const {
             'NO_EMAIL',
         })
 
-        return false
+        return '/access-denied'
+      }
+
+      const abuse =
+        checkAuthAbuse(
+          email
+        )
+
+      if (
+        !abuse.allowed
+      ) {
+        return '/access-denied'
       }
 
       const trlUser =
@@ -94,18 +111,38 @@ export const {
             'NOT_REGISTERED',
         })
 
-        return false
+        await recordAuthFailure(
+          email,
+          'NOT_REGISTERED'
+        )
+
+        return '/access-denied'
       }
 
       if (
         trlUser.status !==
         'active'
       ) {
-        console.warn(
-          `TRL login denied: user is disabled: ${email}`
+        await securityAudit({
+          type:
+            'AUTH_DENIED',
+
+          userId:
+            trlUser.id,
+
+          identity:
+            email,
+
+          reason:
+            'DISABLED',
+        })
+
+        await recordAuthFailure(
+          email,
+          'DISABLED'
         )
 
-        return false
+        return '/access-denied'
       }
 
       /*
@@ -132,6 +169,10 @@ export const {
           'string'
           ? profile.sub
           : trlUser.providerUserId
+
+      recordAuthSuccess(
+        email
+      )
 
       return true
     },
