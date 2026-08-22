@@ -1,9 +1,15 @@
 import NextAuth from 'next-auth'
+
 import Google from 'next-auth/providers/google'
+import Credentials from 'next-auth/providers/credentials'
 
 import {
   trlUserStore,
 } from '@/lib/auth/TrlUserStore'
+
+import {
+  verifyPasswordOrDummy,
+} from '@/lib/auth/password'
 
 import {
   securityAudit,
@@ -29,6 +35,228 @@ export const {
       clientSecret:
         process.env.AUTH_GOOGLE_SECRET,
     }),
+
+    Credentials({
+      name:
+        'Email and password',
+
+      credentials: {
+        email: {
+          label:
+            'Email',
+
+          type:
+            'email',
+        },
+
+        password: {
+          label:
+            'Password',
+
+          type:
+            'password',
+        },
+      },
+
+      async authorize(
+        credentials
+      ) {
+        const email =
+          typeof credentials
+            ?.email ===
+            'string'
+            ? credentials.email
+                .trim()
+                .toLowerCase()
+            : ''
+
+        const password =
+          typeof credentials
+            ?.password ===
+            'string'
+            ? credentials.password
+            : ''
+
+        if (
+          !email ||
+          !email.includes('@') ||
+          !password
+        ) {
+          return null
+        }
+
+        /*
+         * Reject an identity that is
+         * already temporarily locked.
+         *
+         * Do not append more audit
+         * records while blocked.
+         */
+        const abuse =
+          checkAuthAbuse(
+            email
+          )
+
+        if (
+          !abuse.allowed
+        ) {
+          return null
+        }
+
+        const trlUser =
+          await trlUserStore
+            .findByEmail(
+              email
+            )
+
+        /*
+         * Even for an unknown email
+         * execute scrypt against a
+         * dummy hash.
+         *
+         * This reduces trivial account
+         * enumeration by response time.
+         */
+        const passwordValid =
+          await verifyPasswordOrDummy(
+            password,
+            trlUser
+              ?.passwordHash
+          )
+
+        if (!trlUser) {
+          await securityAudit({
+            type:
+              'AUTH_DENIED',
+
+            identity:
+              email,
+
+            reason:
+              'NOT_REGISTERED',
+          })
+
+          await recordAuthFailure(
+            email,
+            'NOT_REGISTERED'
+          )
+
+          return null
+        }
+
+        if (
+          !trlUser
+            .passwordHash ||
+          !passwordValid
+        ) {
+          await securityAudit({
+            type:
+              'AUTH_DENIED',
+
+            userId:
+              trlUser.id,
+
+            identity:
+              email,
+
+            reason:
+              'INVALID_PASSWORD',
+          })
+
+          await recordAuthFailure(
+            email,
+            'INVALID_PASSWORD'
+          )
+
+          return null
+        }
+
+        if (
+          trlUser.status ===
+          'pending'
+        ) {
+          await securityAudit({
+            type:
+              'AUTH_DENIED',
+
+            userId:
+              trlUser.id,
+
+            identity:
+              email,
+
+            reason:
+              'PENDING',
+          })
+
+          await recordAuthFailure(
+            email,
+            'PENDING'
+          )
+
+          return null
+        }
+
+        if (
+          trlUser.status !==
+          'active'
+        ) {
+          await securityAudit({
+            type:
+              'AUTH_DENIED',
+
+            userId:
+              trlUser.id,
+
+            identity:
+              email,
+
+            reason:
+              'DISABLED',
+          })
+
+          await recordAuthFailure(
+            email,
+            'DISABLED'
+          )
+
+          return null
+        }
+
+        recordAuthSuccess(
+          email
+        )
+
+        return {
+          id:
+            trlUser.id,
+
+          email:
+            trlUser.email,
+
+          name:
+            trlUser.name,
+
+          image:
+            trlUser.image,
+
+          trlUserId:
+            trlUser.id,
+
+          trlRole:
+            trlUser.role,
+
+          trlStatus:
+            trlUser.status,
+
+          provider:
+            'credentials',
+
+          providerUserId:
+            null,
+        }
+      },
+    }),
   ],
 
   session: {
@@ -41,23 +269,86 @@ export const {
       '/login',
   },
 
+  logger: {
+    error(error) {
+      const type =
+        typeof error ===
+          'object' &&
+        error !== null &&
+        'type' in error
+          ? String(
+              error.type
+            )
+          : ''
+
+      const name =
+        error instanceof Error
+          ? error.name
+          : ''
+
+      /*
+       * Invalid credentials are an
+       * expected authentication outcome,
+       * not an application exception.
+       *
+       * Keep the terminal readable while
+       * real AUTH_DENIED details continue
+       * to be written to security.log.
+       */
+      if (
+        type ===
+          'CredentialsSignin' ||
+        name ===
+          'CredentialsSignin'
+      ) {
+        console.warn(
+          [
+            '',
+            '┌──────────────────────────────────────────────┐',
+            '│ TRL AUTH                                     │',
+            '│ Credentials sign-in rejected                │',
+            '│ Invalid credentials or access unavailable   │',
+            '└──────────────────────────────────────────────┘',
+            '',
+          ].join('\n')
+        )
+
+        return
+      }
+
+      /*
+       * Never suppress unexpected
+       * Auth.js failures.
+       */
+      console.error(
+        '[TRL AUTH ERROR]',
+        error
+      )
+    },
+  },
+
   callbacks: {
-    /*
-     * -------------------------------------------------------
-     * TRL AUTHORIZATION
-     * -------------------------------------------------------
-     *
-     * Google answers:
-     *   "Who is this user?"
-     *
-     * TRL User Registry answers:
-     *   "May this user enter TRL?"
-     */
     async signIn({
       user,
       account,
       profile,
     }) {
+      /*
+       * Credentials authorization
+       * was already completed inside
+       * Credentials.authorize().
+       */
+      if (
+        account?.provider ===
+        'credentials'
+      ) {
+        return Boolean(
+          user.trlUserId &&
+          user.trlStatus ===
+            'active'
+        )
+      }
+
       if (
         account?.provider !==
         'google'
@@ -120,6 +411,32 @@ export const {
       }
 
       if (
+        trlUser.status ===
+        'pending'
+      ) {
+        await securityAudit({
+          type:
+            'AUTH_DENIED',
+
+          userId:
+            trlUser.id,
+
+          identity:
+            email,
+
+          reason:
+            'PENDING',
+        })
+
+        await recordAuthFailure(
+          email,
+          'PENDING'
+        )
+
+        return '/access-denied'
+      }
+
+      if (
         trlUser.status !==
         'active'
       ) {
@@ -145,13 +462,6 @@ export const {
         return '/access-denied'
       }
 
-      /*
-       * Attach TRL identity to
-       * Auth.js user object.
-       *
-       * jwt() receives this object
-       * during initial sign-in.
-       */
       user.trlUserId =
         trlUser.id
 
@@ -177,12 +487,6 @@ export const {
       return true
     },
 
-    /*
-     * -------------------------------------------------------
-     * JWT
-     * -------------------------------------------------------
-     */
-
     async jwt({
       token,
       user,
@@ -205,10 +509,17 @@ export const {
         }
       }
 
-      /*
-       * Only present during
-       * initial sign-in.
-       */
+      if (
+        account?.provider ===
+        'credentials'
+      ) {
+        token.provider =
+          'credentials'
+
+        token.providerUserId =
+          null
+      }
+
       if (
         user?.trlUserId
       ) {
@@ -232,12 +543,6 @@ export const {
 
       return token
     },
-
-    /*
-     * -------------------------------------------------------
-     * SESSION
-     * -------------------------------------------------------
-     */
 
     async session({
       session,

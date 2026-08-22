@@ -58,3 +58,4 @@ data/users/*
 # TRL Security runtime data
 data/security/*
 !data/security/.gitkeep
+/data/security/password-resets/

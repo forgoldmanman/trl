@@ -66,6 +66,27 @@ export default auth(
     }
 
     /*
+     * Public local-credentials
+     * registration and password
+     * recovery flows.
+     */
+    if (
+      pathname ===
+        '/register' ||
+      pathname ===
+        '/api/register' ||
+      pathname ===
+        '/forgot-password' ||
+      pathname ===
+        '/reset-password' ||
+      pathname.startsWith(
+        '/api/password-reset/'
+      )
+    ) {
+      return NextResponse.next()
+    }
+
+    /*
      * Generic authorization denial page.
      *
      * It intentionally does not expose

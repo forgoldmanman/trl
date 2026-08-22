@@ -10,6 +10,10 @@ import {
   trlUserStore,
 } from '@/lib/auth/TrlUserStore'
 
+import {
+  toPublicTrlUser,
+} from '@/lib/auth/types'
+
 import type {
   TrlUserRole,
   TrlUserStatus,
@@ -24,6 +28,7 @@ const VALID_ROLES =
 
 const VALID_STATUSES =
   new Set<TrlUserStatus>([
+    'pending',
     'active',
     'disabled',
   ])
@@ -245,6 +250,10 @@ export async function PATCH(
 
     return NextResponse.json(
       updated
+        ? toPublicTrlUser(
+            updated
+          )
+        : null
     )
   } catch (error) {
     console.error(

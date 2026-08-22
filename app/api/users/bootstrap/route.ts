@@ -10,6 +10,10 @@ import {
   trlUserStore,
 } from '@/lib/auth/TrlUserStore'
 
+import {
+  toPublicTrlUser,
+} from '@/lib/auth/types'
+
 export async function POST() {
   try {
     const session =
@@ -72,7 +76,9 @@ export async function POST() {
       })
 
     return NextResponse.json(
-      user,
+      toPublicTrlUser(
+        user
+      ),
       {
         status: 201,
       }

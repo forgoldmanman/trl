@@ -10,6 +10,12 @@ import {
   securityAudit,
 } from '@/lib/security/securityAudit'
 
+export type AuthFailureReason =
+  | 'NOT_REGISTERED'
+  | 'INVALID_PASSWORD'
+  | 'PENDING'
+  | 'DISABLED'
+
 function getKey(
   identity: string
 ): string {
@@ -33,8 +39,7 @@ export function checkAuthAbuse(
 export async function recordAuthFailure(
   identity: string,
   reason:
-    | 'NOT_REGISTERED'
-    | 'DISABLED'
+    AuthFailureReason
 ) {
   const result =
     recordAbuse(
@@ -57,6 +62,9 @@ export async function recordAuthFailure(
         'AUTH_FAILURE_THRESHOLD',
 
       metadata: {
+        failureReason:
+          reason,
+
         score:
           result.score,
 

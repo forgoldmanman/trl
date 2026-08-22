@@ -7,6 +7,7 @@ import path from 'node:path'
 
 import type {
   TrlUser,
+  TrlUserProvider,
   TrlUserRole,
   TrlUserStatus,
 } from './types'
@@ -17,7 +18,13 @@ export interface CreateTrlUserInput {
   name?: string | null
   image?: string | null
 
+  provider?:
+    TrlUserProvider
+
   providerUserId?:
+    string | null
+
+  passwordHash?:
     string | null
 
   role:
@@ -42,7 +49,8 @@ export class TrlUserStore {
       await fs.readdir(
         this.userDir,
         {
-          withFileTypes: true,
+          withFileTypes:
+            true,
         }
       )
 
@@ -127,9 +135,34 @@ export class TrlUserStore {
           'utf-8'
         )
 
-      return JSON.parse(
-        content
-      ) as TrlUser
+      const parsed =
+        JSON.parse(
+          content
+        ) as Partial<
+          TrlUser
+        >
+
+      /*
+       * Backward compatibility
+       * with Google-only records
+       * created before credentials
+       * support existed.
+       */
+      return {
+        ...parsed,
+
+        provider:
+          parsed.provider ??
+          'google',
+
+        providerUserId:
+          parsed.providerUserId ??
+          null,
+
+        passwordHash:
+          parsed.passwordHash ??
+          null,
+      } as TrlUser
     } catch (error) {
       if (
         this.isNotFoundError(
@@ -203,10 +236,15 @@ export class TrlUserStore {
           null,
 
         provider:
+          input.provider ??
           'google',
 
         providerUserId:
           input.providerUserId ??
+          null,
+
+        passwordHash:
+          input.passwordHash ??
           null,
 
         role:
@@ -243,6 +281,9 @@ export class TrlUserStore {
         string | null
 
       image?:
+        string | null
+
+      passwordHash?:
         string | null
     }
   ): Promise<TrlUser | null> {

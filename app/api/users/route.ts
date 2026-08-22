@@ -10,6 +10,10 @@ import {
   trlUserStore,
 } from '@/lib/auth/TrlUserStore'
 
+import {
+  toPublicTrlUser,
+} from '@/lib/auth/types'
+
 import type {
   TrlUserRole,
   TrlUserStatus,
@@ -24,6 +28,7 @@ const VALID_ROLES =
 
 const VALID_STATUSES =
   new Set<TrlUserStatus>([
+    'pending',
     'active',
     'disabled',
   ])
@@ -49,7 +54,9 @@ export async function GET() {
     await trlUserStore.list()
 
   return NextResponse.json(
-    users
+    users.map(
+      toPublicTrlUser
+    )
   )
 }
 
@@ -180,7 +187,9 @@ export async function POST(
       })
 
     return NextResponse.json(
-      user,
+      toPublicTrlUser(
+        user
+      ),
       {
         status: 201,
       }
