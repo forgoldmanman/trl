@@ -15,6 +15,11 @@ import {
   securityAudit,
 } from '@/lib/security/securityAudit'
 
+import {
+  checkUserAbuse,
+  recordUserAbuse,
+} from '@/lib/security/userAbuseGuard'
+
 export const runtime =
   'nodejs'
 
@@ -43,6 +48,33 @@ export async function GET(
     )
   }
 
+  const abuse =
+    checkUserAbuse(
+      userId
+    )
+
+  if (
+    !abuse.allowed
+  ) {
+    return Response.json(
+      {
+        error:
+          'Too many requests',
+      },
+      {
+        status: 429,
+
+        headers: {
+          'Retry-After':
+            String(
+              abuse
+                .retryAfterSeconds
+            ),
+        },
+      }
+    )
+  }
+
   if (
     !acquireSseConnection(
       userId
@@ -60,6 +92,11 @@ export async function GET(
       reason:
         'CONNECTION_LIMIT',
     })
+
+    await recordUserAbuse(
+      userId,
+      'SSE_ABUSE'
+    )
 
     return Response.json(
       {

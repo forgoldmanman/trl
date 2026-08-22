@@ -14,6 +14,11 @@ import {
   securityAudit,
 } from '@/lib/security/securityAudit'
 
+import {
+  checkUserAbuse,
+  recordUserAbuse,
+} from '@/lib/security/userAbuseGuard'
+
 import type {
   ResourceProperty,
 } from '@/lib/resource-bus/properties'
@@ -99,6 +104,44 @@ export async function POST(
       )
     }
 
+    /*
+     * Unified Abuse Guard.
+     *
+     * Already blocked users are
+     * rejected before rate-limit,
+     * multipart parsing and file IO.
+     *
+     * Do not audit every blocked
+     * request: that would allow
+     * log amplification.
+     */
+    const abuse =
+      checkUserAbuse(
+        userId
+      )
+
+    if (
+      !abuse.allowed
+    ) {
+      return NextResponse.json(
+        {
+          error:
+            'Too many requests',
+        },
+        {
+          status: 429,
+
+          headers: {
+            'Retry-After':
+              String(
+                abuse
+                  .retryAfterSeconds
+              ),
+          },
+        }
+      )
+    }
+
     const rateLimit =
       checkRateLimit({
         key:
@@ -125,6 +168,11 @@ export async function POST(
         reason:
           'UPLOAD_RATE_LIMIT',
       })
+
+      await recordUserAbuse(
+        userId,
+        'UPLOAD_RATE'
+      )
 
       return NextResponse.json(
         {
@@ -176,6 +224,11 @@ export async function POST(
         },
       })
 
+      await recordUserAbuse(
+        userId,
+        'UPLOAD_OVERSIZE'
+      )
+
       return NextResponse.json(
         {
           error:
@@ -222,6 +275,11 @@ export async function POST(
             file.size,
         },
       })
+
+      await recordUserAbuse(
+        userId,
+        'UPLOAD_OVERSIZE'
+      )
 
       return NextResponse.json(
         {

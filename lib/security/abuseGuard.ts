@@ -38,8 +38,24 @@ const weights:
   > = {
     AUTH_DENIED: 1,
 
-    UPLOAD_OVERSIZE: 2,
+    /*
+     * One oversized upload may be
+     * an honest user mistake.
+     *
+     * The second one inside the
+     * abuse window triggers lock.
+     */
+    UPLOAD_OVERSIZE: 1,
 
+    /*
+     * This category is emitted only
+     * after the dedicated upload
+     * rate limiter is already
+     * exceeded.
+     *
+     * Therefore one incident is
+     * sufficient to lock.
+     */
     UPLOAD_RATE: 2,
 
     SSE_ABUSE: 1,
